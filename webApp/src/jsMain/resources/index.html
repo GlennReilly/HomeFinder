@@ -14,14 +14,16 @@
            maxlength="100" data-bwignore="true" data-lpignore="true" data-1p-ignore="true">
     <div id="search-results"></div>
   </div>
-  <div id="map-layers"></div>
   <aside id="side" aria-label="Suburb card and filters">
     <div id="side-tabs" role="tablist">
       <button id="tab-suburb" type="button" role="tab" aria-controls="card">Suburb</button>
       <button id="tab-filters" type="button" role="tab" aria-controls="filters">Filters</button>
     </div>
     <div id="card" role="tabpanel" aria-labelledby="tab-suburb" aria-live="polite"></div>
-    <div id="filters" role="tabpanel" aria-labelledby="tab-filters" aria-label="Filter suburbs"></div>
+    <div id="filters" role="tabpanel" aria-labelledby="tab-filters" aria-label="Filter suburbs">
+      <div id="map-layers"></div>
+      <div id="filter-body"></div>
+    </div>
   </aside>
   <div id="notice" role="status" hidden></div>
   <div id="key-prompt" hidden>

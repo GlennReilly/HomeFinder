@@ -304,7 +304,7 @@ private class SidePanel(private val narrow: Boolean) {
     fun setFiltersLabel(text: String) { tabs.getValue(SideTab.FILTERS).textContent = text }
 }
 
-/** The map layer switches (ADR 0084): drawn once into the page's container; ticking one shows its layer, unticking hides it. All start off. */
+/** The map layer switches (ADR 0084, now the "Map layers" group at the top of the Filters tab, ADR 0085): drawn once into the page's container, at start-up, before the filters load, and never redrawn; ticking one shows its layer, unticking hides it. All start off. */
 private fun wireMapLayers(map: SuburbMap) {
     element(MapLayerIds.CONTAINER).append { div { mapLayerSwitches() } }
     (document.getElementById(MapLayerIds.MINE_SUBSIDENCE) as HTMLInputElement).onchange = { event ->
@@ -328,7 +328,7 @@ private fun wireFilters(
     onValues: (SuburbFiltersResponse) -> Unit,
     onResult: (FilterResult?) -> Unit,
 ): () -> Unit {
-    val panel = element("filters")
+    val panel = element(FilterIds.BODY)
     var data: FilterData? = null
     var loading: Job? = null
     var exporting = false

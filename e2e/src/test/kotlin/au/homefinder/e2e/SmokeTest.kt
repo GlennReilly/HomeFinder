@@ -704,6 +704,9 @@ class SmokeTest {
     @Test
     fun `the mine subsidence districts layer is off until its checkbox is ticked, sits under the lot layers and goes off again`() {
         openWithKey()
+        // The switch is in the Filters tab's "Map layers" group (ADR 0085), drawn at start-up, so it is there before the filters have loaded.
+        page.waitForFunction("() => document.querySelector('#filters #map-layers details.map-layer-group #layer-mine-subsidence') !== null")
+        assertThat(page.locator("#map-layers summary")).hasText("Map layers")
         val box = page.locator("#layer-mine-subsidence")
         assertThat(box).isVisible()
         assertThat(box).not().isChecked()
@@ -718,14 +721,15 @@ class SmokeTest {
         box.check()
         page.waitForFunction("() => window.homefinderMap.getLayoutProperty('mine-subsidence-fill', 'visibility') === 'visible'")
         assertEquals("visible", visibility("mine-subsidence-outline"))
-        // It stays on when a suburb is selected, and it does not cover the right-hand panel on a narrow window.
+        // It stays on when a suburb is selected (the panel moves to the Suburb tab) and when the filters are reset or redrawn, and it is not a filter.
         tapSuburb()
         assertEquals("visible", visibility("mine-subsidence-fill"))
+        page.locator("#tab-filters").click()
+        assertThat(box).isVisible()
+        assertThat(box).isChecked()
+        assertThat(page.locator("#filter-summary")).containsText("Switch on a filter")
         page.setViewportSize(400, 700)
         assertThat(box).isVisible()
-        val checkbox = checkNotNull(page.locator("label.layer-switch").boundingBox())
-        val panel = checkNotNull(page.locator("#side").boundingBox())
-        assertTrue(checkbox.y + checkbox.height <= panel.y || checkbox.y >= panel.y + panel.height, "the layer switch is under the bottom sheet")
         box.uncheck()
         page.waitForFunction("() => window.homefinderMap.getLayoutProperty('mine-subsidence-fill', 'visibility') === 'none'")
         assertEquals("none", visibility("mine-subsidence-outline"))
