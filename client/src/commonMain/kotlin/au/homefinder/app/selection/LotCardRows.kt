@@ -3,6 +3,7 @@ package au.homefinder.app.selection
 import au.homefinder.shared.model.DrainageHint
 import au.homefinder.shared.model.DrainageProximity
 import au.homefinder.shared.model.LotReport
+import au.homefinder.shared.model.MineSubsidenceStatus
 import au.homefinder.shared.model.ParkAccess
 import au.homefinder.shared.model.Proximity
 import au.homefinder.shared.model.ProximityList
@@ -19,6 +20,9 @@ import kotlin.math.roundToLong
 object LotCardRows {
     const val BLOCK_SIZE_LABEL: String = "Block size"
 
+    const val MINE_SUBSIDENCE_LABEL: String = "Mine subsidence district"
+    const val NOT_IN_DISTRICT_TEXT: String = "Not in a declared district"
+
     /** What the Height above drainage row says where the suburb is too flat for the hint (ADR 0054). */
     const val NOT_SUITABLE_FLAT_TEXT: String = "Not suitable for flat areas"
 
@@ -32,12 +36,16 @@ object LotCardRows {
         SuburbCardRows.row("Slope", report.slope, ::slope),
         SuburbCardRows.row("Height above sea level", report.elevationM, ::height),
         SuburbCardRows.row("Height above drainage", report.heightAboveDrainage, ::drainage),
+        SuburbCardRows.row(MINE_SUBSIDENCE_LABEL, report.mineSubsidence, ::mineSubsidence),
         SuburbCardRows.row("Distance to the beach", report.beach, ::beach),
         SuburbCardRows.withNaplanSource(SuburbCardRows.row(SuburbCardRows.SCHOOLS_LABEL, report.schools, ::schools), listedSchools(report)),
         SuburbCardRows.row("Parks", report.parks, ::parks),
         SuburbCardRows.row("Shopping", report.shopping, ::shopping),
         SuburbCardRows.row("Transport", report.transport) { it.toString() },
     )
+
+    /** The district names the lot touches, or "Not in a declared district" (ADR 0084). Never a risk statement: the row's note says what it does not tell you. */
+    fun mineSubsidence(status: MineSubsidenceStatus): String = if (status.inDistrict) status.districts.joinToString(", ") else NOT_IN_DISTRICT_TEXT
 
     fun height(metres: Double): String = "${Formats.decimal(metres, 1)} m"
 

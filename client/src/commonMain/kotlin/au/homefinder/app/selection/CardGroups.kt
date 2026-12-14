@@ -31,7 +31,7 @@ object CardGroups {
     val LOT: List<CardGroup> = listOf(
         CardGroup(
             "The block",
-            listOf(LotCardRows.BLOCK_SIZE_LABEL, "Backyard aspect", "Slope", "Height above sea level", "Height above drainage"),
+            listOf(LotCardRows.BLOCK_SIZE_LABEL, "Backyard aspect", "Slope", "Height above sea level", "Height above drainage", LotCardRows.MINE_SUBSIDENCE_LABEL),
             openByDefault = true,
         ),
         CardGroup("Nearby", listOf("Distance to the beach", SuburbCardRows.SCHOOLS_LABEL, "Parks", "Shopping", "Transport")),

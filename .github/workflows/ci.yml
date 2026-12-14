@@ -49,6 +49,10 @@ jobs:
         run: pipeline/tests/test_schools.sh
       - name: Pipeline integration test (height and slope from a DEM)
         run: pipeline/tests/test_terrain.sh
+      - name: Pipeline integration test (mine subsidence districts)
+        run: pipeline/tests/test_msd.sh
+      - name: Pipeline script test (mine subsidence districts download)
+        run: pipeline/tests/test_download_msd.sh
 
   server-db:
     runs-on: ubuntu-latest

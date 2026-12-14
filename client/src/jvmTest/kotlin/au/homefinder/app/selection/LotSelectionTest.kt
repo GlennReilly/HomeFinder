@@ -11,6 +11,7 @@ import au.homefinder.shared.model.Confidence
 import au.homefinder.shared.model.DrainageHint
 import au.homefinder.shared.model.DrainageProximity
 import au.homefinder.shared.model.LotReport
+import au.homefinder.shared.model.MineSubsidenceStatus
 import au.homefinder.shared.model.SchoolSector
 import au.homefinder.shared.model.SchoolLevel
 import au.homefinder.shared.model.SchoolInfo
@@ -172,11 +173,25 @@ class LotSelectionTest {
         val rows = LotCardRows.of(report("1001", "12 MAIN STREET, HAMILTON NSW 2303"))
         assertEquals("Block size", rows.first().label)
         assertEquals("561 m²", rows.first().value)
-        assertEquals(10, rows.size)
-        assertEquals(listOf("Block size", "Backyard aspect", "Slope", "Height above sea level", "Height above drainage"), rows.take(5).map { it.label })
+        assertEquals(11, rows.size)
+        assertEquals(listOf("Block size", "Backyard aspect", "Slope", "Height above sea level", "Height above drainage", "Mine subsidence district"), rows.take(6).map { it.label })
         assertTrue(rows.none { it.label in setOf("Wall material", "Flood", "Estimated price") }, "rows with no reliable source are not shown")
         assertTrue(rows.drop(1).all { it.isUnknown && it.confidence == Confidence.NONE })
-        assertTrue(rows.drop(1).filter { it.label != "Height above sea level" && it.label != "Height above drainage" }.all { it.source == "src" })
+        assertTrue(rows.drop(1).filter { it.label != "Height above sea level" && it.label != "Height above drainage" && it.label != "Mine subsidence district" }.all { it.source == "src" })
+    }
+
+    @Test
+    fun `the mine subsidence row names the districts, or says the lot is in none, and is left unknown until districts are loaded`() {
+        val base = report("1001", "12 MAIN STREET, HAMILTON NSW 2303")
+        fun row(status: MineSubsidenceStatus?) = LotCardRows.of(
+            base.copy(mineSubsidence = status?.let { Attribute(it, Confidence.HIGH, "Spatial Services", note = "Not a risk assessment") } ?: u()),
+        ).associateBy { it.label }.getValue(LotCardRows.MINE_SUBSIDENCE_LABEL)
+        assertEquals("Newcastle", row(MineSubsidenceStatus(listOf("Newcastle"))).value)
+        assertEquals("Newcastle, Lake Macquarie", row(MineSubsidenceStatus(listOf("Newcastle", "Lake Macquarie"))).value)
+        assertEquals("Not in a declared district", row(MineSubsidenceStatus(emptyList())).value)
+        assertEquals("Not a risk assessment", row(MineSubsidenceStatus(emptyList())).note)
+        assertTrue(row(null).isUnknown, "no data loaded: left off the card, not 'Not in a declared district'")
+        assertTrue(LotCardRows.MINE_SUBSIDENCE_LABEL in CardGroups.LOT.first().labels, "it sits in the block group")
     }
 
     @Test

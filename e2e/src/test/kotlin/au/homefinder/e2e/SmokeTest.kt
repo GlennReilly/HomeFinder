@@ -365,6 +365,9 @@ class SmokeTest {
         assertThat(page.locator("#card")).containsText("Block size")
         assertThat(page.locator("#card")).containsText("Moderate, 12.0% on average (steepest 21.3%)")
         assertThat(page.locator("#card")).containsText("35.0 m")
+        // The mine subsidence district the lot touches (ADR 0084).
+        val district = page.locator("#card dl.rows .row", Page.LocatorOptions().setHasText("Mine subsidence district"))
+        assertThat(district).containsText("Newcastle")
         // Under the block size: the address's own page on each portal, in a new tab (ADR 0061).
         val block = page.locator("#card dl.rows .row", Page.LocatorOptions().setHasText("Block size"))
         assertThat(block.locator("a[href='https://www.domain.com.au/property-profile/12-main-street-hamilton-nsw-2303']")).hasAttribute("target", "_blank")
@@ -696,6 +699,36 @@ class SmokeTest {
         page.keyboard().press("Escape")
         tapSuburb()
         assertEquals(0, cardScrollTop())
+    }
+
+    @Test
+    fun `the mine subsidence districts layer is off until its checkbox is ticked, sits under the lot layers and goes off again`() {
+        openWithKey()
+        val box = page.locator("#layer-mine-subsidence")
+        assertThat(box).isVisible()
+        assertThat(box).not().isChecked()
+        assertThat(page.locator("label.layer-switch")).containsText("Mine subsidence districts")
+        page.waitForFunction("() => window.homefinderMap && window.homefinderMap.getLayer('mine-subsidence-fill') && window.homefinderMap.getLayer('mine-subsidence-outline')")
+        fun visibility(layer: String) = page.evaluate("window.homefinderMap.getLayoutProperty('$layer', 'visibility')").toString()
+        assertEquals("none", visibility("mine-subsidence-fill"))
+        assertEquals("none", visibility("mine-subsidence-outline"))
+        // Under the lot layers: the districts come before the lot dimming layer in the draw order, so selected lots stay on top.
+        val order = page.evaluate("window.homefinderMap.getStyle().layers.map(l => l.id)").toString()
+        assertTrue(order.indexOf("mine-subsidence-outline") < order.indexOf("lot-dim") && order.indexOf("mine-subsidence-fill") < order.indexOf("lot-outline"), order)
+        box.check()
+        page.waitForFunction("() => window.homefinderMap.getLayoutProperty('mine-subsidence-fill', 'visibility') === 'visible'")
+        assertEquals("visible", visibility("mine-subsidence-outline"))
+        // It stays on when a suburb is selected, and it does not cover the right-hand panel on a narrow window.
+        tapSuburb()
+        assertEquals("visible", visibility("mine-subsidence-fill"))
+        page.setViewportSize(400, 700)
+        assertThat(box).isVisible()
+        val checkbox = checkNotNull(page.locator("label.layer-switch").boundingBox())
+        val panel = checkNotNull(page.locator("#side").boundingBox())
+        assertTrue(checkbox.y + checkbox.height <= panel.y || checkbox.y >= panel.y + panel.height, "the layer switch is under the bottom sheet")
+        box.uncheck()
+        page.waitForFunction("() => window.homefinderMap.getLayoutProperty('mine-subsidence-fill', 'visibility') === 'none'")
+        assertEquals("none", visibility("mine-subsidence-outline"))
     }
 
     @Test

@@ -32,7 +32,7 @@ class LotCardHtmlTest {
         assertTrue("""<p class="subtitle parcel-scroll">Parcel 1//DP100</p>""" in out, "the parcel is repeated below the pinned header for narrow windows")
         assertEquals("HAMILTON 2303 · Parcel 1//DP100", lotCardSubtitle(LotCardState.Loaded(report(listOf("12 MAIN STREET, HAMILTON NSW 2303")))))
         assertTrue("561 m²" in out)
-        assertEquals(9, Regex("""class="value unknown"""").findAll(out).count())
+        assertEquals(10, Regex("""class="value unknown"""").findAll(out).count())
         assertTrue("cadastre" in out)
         assertTrue(CARD_DISCLAIMER in out)
         assertFalse("<ul" in out, "one address needs no list")
@@ -92,10 +92,10 @@ class LotCardHtmlTest {
     }
 
     @Test
-    fun `customising shows all ten rows with controls and a Done button`() {
+    fun `customising shows all eleven rows with controls and a Done button`() {
         val out = custom(CardLayout().toggle("Schools"), true)
-        assertEquals(10, labelsIn(out).size)
-        assertEquals(10, Regex("""class="row-controls"""").findAll(out).count())
+        assertEquals(11, labelsIn(out).size)
+        assertEquals(11, Regex("""class="row-controls"""").findAll(out).count())
         assertTrue("""aria-label="Show Schools"""" in out && """data-action="customise-done"""" in out)
     }
 

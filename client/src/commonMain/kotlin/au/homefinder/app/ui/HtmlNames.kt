@@ -101,6 +101,15 @@ object SearchClasses {
     const val STATUS_ERROR: String = "$STATUS error"
 }
 
+/** The map layer switches (ADR 0084): the container the page holds, and the checkbox and class the builder writes into it. */
+object MapLayerIds {
+    const val CONTAINER: String = "map-layers"
+    const val MINE_SUBSIDENCE: String = "layer-mine-subsidence"
+    const val SWITCH_CLASS: String = "layer-switch"
+    const val MINE_SUBSIDENCE_LABEL: String = "Mine subsidence districts"
+    const val MINE_SUBSIDENCE_HINT: String = "Declared mine subsidence districts: not a subsidence risk assessment"
+}
+
 /** Classes of the Customise bar and its row and group controls. */
 object LayoutClasses {
     const val BAR: String = "layout-bar"

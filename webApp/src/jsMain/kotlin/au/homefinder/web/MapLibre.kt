@@ -12,7 +12,8 @@ external object MapLibre {
         fun on(type: String, listener: (dynamic) -> Unit)
         fun on(type: String, layerId: String, listener: (dynamic) -> Unit)
         fun addSource(id: String, source: dynamic)
-        fun addLayer(layer: dynamic)
+        fun addLayer(layer: dynamic, beforeId: String = definedExternally)
+        fun setLayoutProperty(layerId: String, name: String, value: dynamic)
         fun setFilter(layerId: String, filter: dynamic)
         fun getZoom(): Double
         fun getSource(id: String): dynamic

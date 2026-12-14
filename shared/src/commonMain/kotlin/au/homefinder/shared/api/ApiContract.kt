@@ -86,7 +86,17 @@ object TileContract {
     /** The name of the layer inside a lot tile: lot boundary polygons carrying `lot_id`. */
     const val LOT_POLYGON_LAYER: String = "lot"
 
+    /** The mine subsidence districts (ADR 0084): 30 polygons for the whole state, one source from zoom 5; clients over-zoom beyond the maximum. */
+    const val MINE_SUBSIDENCE_LAYER: String = "mine-subsidence"
+    const val MINE_SUBSIDENCE_MIN_ZOOM: Int = 5
+    const val MINE_SUBSIDENCE_MAX_ZOOM: Int = 14
+
+    /** The name of the layer inside a mine subsidence tile: district polygons carrying `district_name`. */
+    const val MINE_SUBSIDENCE_POLYGON_LAYER: String = "district"
+
     fun suburbsPath(): String = "$TILES_PREFIX/$SUBURBS_LAYER"
+
+    fun mineSubsidencePath(): String = "$TILES_PREFIX/$MINE_SUBSIDENCE_LAYER"
 
     fun lotsPath(): String = "$TILES_PREFIX/$LOTS_LAYER"
 }

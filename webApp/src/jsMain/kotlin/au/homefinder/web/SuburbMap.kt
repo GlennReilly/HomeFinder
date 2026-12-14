@@ -91,6 +91,7 @@ class SuburbMap(
     private var pendingRatings: List<SuburbRatingPoint> = emptyList()
     private var pendingPassing: Set<String>? = null
     private var pendingNaplan: List<NaplanLabel> = emptyList()
+    private var pendingMineSubsidence = false
 
     init {
         // maplibreCss is read so webpack keeps the stylesheet import.
@@ -108,6 +109,9 @@ class SuburbMap(
             SuburbStyle.layers().forEach { map.addLayer(it) }
             map.addSource(LotStyle.SOURCE_ID, LotStyle.source(apiOrigin + TileContract.lotsPath() + "/{z}/{x}/{y}" + TileContract.TILE_SUFFIX))
             LotStyle.layers().forEach { map.addLayer(it) }
+            // The districts sit under the lot layers, so selected lots and their outlines stay on top (ADR 0084).
+            map.addSource(MineSubsidenceStyle.SOURCE_ID, MineSubsidenceStyle.source(apiOrigin + TileContract.mineSubsidencePath() + "/{z}/{x}/{y}" + TileContract.TILE_SUFFIX))
+            MineSubsidenceStyle.layers(pendingMineSubsidence).forEach { map.addLayer(it, LotStyle.DIM_LAYER) }
             map.addLayer(RatingStyle.farNameLayer())
             map.addSource(RatingStyle.SOURCE_ID, RatingStyle.emptySource())
             map.addLayer(RatingStyle.layer())
@@ -137,6 +141,15 @@ class SuburbMap(
         val features = map.queryRenderedFeatures(point, jsObject("layers" to arrayOf(NaplanStyle.LAYER_ID)))
         if ((features.length as Int) == 0) return null
         return features[0].properties[NaplanStyle.SUBURB_ID] as? String
+    }
+
+    /** Shows or hides the declared mine subsidence districts (ADR 0084); they start hidden. */
+    fun showMineSubsidence(shown: Boolean) {
+        pendingMineSubsidence = shown
+        if (!loaded) return
+        val visibility = MineSubsidenceStyle.visibility(shown)
+        map.setLayoutProperty(MineSubsidenceStyle.FILL_LAYER, MineSubsidenceStyle.VISIBILITY_PROPERTY, visibility)
+        map.setLayoutProperty(MineSubsidenceStyle.OUTLINE_LAYER, MineSubsidenceStyle.VISIBILITY_PROPERTY, visibility)
     }
 
     /** Shows each suburb's NAPLAN average (ADR 0076); an empty list removes them all. */

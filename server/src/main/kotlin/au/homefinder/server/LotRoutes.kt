@@ -36,7 +36,7 @@ private suspend fun lotAt(call: RoutingCall, directory: LotDirectory?) {
 private suspend fun lotReport(call: RoutingCall, directory: LotDirectory?, naplan: NaplanStore?) {
     val lotId = call.parameters["lotId"].orEmpty()
     respondLot(call, directory) { dir ->
-        val report = dir.find(lotId)?.let { LotReportFactory.build(it, dir.proximity(lotId), dir.terrain(lotId), dir.drainage(lotId), dir.schools(lotId), dir.catchments(lotId)) }
+        val report = dir.find(lotId)?.let { LotReportFactory.build(it, dir.proximity(lotId), dir.terrain(lotId), dir.drainage(lotId), dir.schools(lotId), dir.catchments(lotId), dir.mineSubsidence(lotId)) }
         // Your NAPLAN figures go on the schools listed (ADR 0068).
         report?.let { found -> naplan?.let { store -> SchoolNaplans.attach(found, store.forSchools(SchoolNaplans.codes(found))) } ?: found }
     }

@@ -321,4 +321,33 @@ class LotReportFactoryTest {
         val report = LotReportFactory.build(lot, nearby)
         assertEquals(report, ApiJson.decodeFromString<LotReport>(ApiJson.encodeToString(report)))
     }
+
+    @Test
+    fun `a lot touching a district names it, with a note that it is not a risk assessment`() {
+        val row = LotReportFactory.build(lot, mineSubsidence = LotMineSubsidenceData(listOf("Newcastle", "Lake Macquarie"), LocalDate(2026, 12, 14))).mineSubsidence
+        assertEquals(listOf("Newcastle", "Lake Macquarie"), row.value?.districts)
+        assertEquals(Confidence.HIGH, row.confidence)
+        assertEquals(LotReportFactory.MINE_SUBSIDENCE_SOURCE, row.source)
+        assertEquals(LocalDate(2026, 12, 14), row.asOf)
+        assertTrue("Spatial Services" in row.source)
+        assertTrue("not a subsidence risk assessment" in row.note.orEmpty())
+        assertTrue("does not mean there is no mining" in row.note.orEmpty())
+    }
+
+    @Test
+    fun `a lot in no district has a known, empty answer, which is not the same as no data`() {
+        val row = LotReportFactory.build(lot, mineSubsidence = LotMineSubsidenceData(emptyList(), LocalDate(2026, 12, 14))).mineSubsidence
+        assertNotNull(row.value)
+        assertEquals(emptyList(), row.value?.districts)
+        assertFalse(row.value?.inDistrict == true)
+        assertEquals(Confidence.HIGH, row.confidence)
+    }
+
+    @Test
+    fun `with no districts loaded the row is unknown and says why`() {
+        val row = LotReportFactory.build(lot).mineSubsidence
+        assertEquals(null, row.value)
+        assertEquals(Confidence.NONE, row.confidence)
+        assertEquals(LotReportFactory.MINE_SUBSIDENCE_NOT_LOADED_NOTE, row.note)
+    }
 }

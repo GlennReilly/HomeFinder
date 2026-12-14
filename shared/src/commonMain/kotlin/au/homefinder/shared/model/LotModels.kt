@@ -35,4 +35,6 @@ data class LotReport(
     val elevationM: Attribute<Double> = Attribute.unknown("Geoscience Australia 5 m LiDAR DEM", note = "Not computed yet"),
     /** How far the lot stands above the stream its water drains to, and how big that stream is (ADR 0040). Not a flood result. */
     val heightAboveDrainage: Attribute<DrainageHint> = Attribute.unknown("Geoscience Australia 5 m LiDAR DEM", note = "Not computed yet"),
+    /** Whether the lot touches a declared mine subsidence district (ADR 0084). Not a subsidence risk assessment. */
+    val mineSubsidence: Attribute<MineSubsidenceStatus> = Attribute.unknown("NSW Spatial Services, Mines Subsidence District", note = "Not computed yet"),
 )
