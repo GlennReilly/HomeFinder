@@ -101,9 +101,15 @@ object SearchClasses {
     const val STATUS_ERROR: String = "$STATUS error"
 }
 
-/** The map layer switches (ADR 0084): the container the page holds, and the checkbox and class the builder writes into it. */
+/**
+ * The map layer switches (ADR 0084, moved into the Filters tab by ADR 0085): the container the page holds inside the Filters tab (above the filters, so a
+ * reload of the filters never redraws it), and the group, checkbox and class the builder writes into it.
+ */
 object MapLayerIds {
     const val CONTAINER: String = "map-layers"
+    const val GROUP_CLASS: String = "map-layer-group"
+    const val GROUP_TITLE: String = "Map layers"
+    const val GROUP_ID: String = "map-layers-group"
     const val MINE_SUBSIDENCE: String = "layer-mine-subsidence"
     const val SWITCH_CLASS: String = "layer-switch"
     const val MINE_SUBSIDENCE_LABEL: String = "Mine subsidence districts"

@@ -85,4 +85,5 @@
 | [0081](0081-class-name-constants.md) | Class names as named constants | Accepted |
 | [0082](0082-map-compass.md) | A compass that is always on the map | Accepted |
 | [0083](0083-pdf-leaves-out-rows-with-no-data.md) | The PDF leaves out rows with no data | Accepted |
-| [0084](0084-mine-subsidence-districts.md) | Mine subsidence districts: a map layer and a Lot Card row | Accepted |
+| [0084](0084-mine-subsidence-districts.md) | Mine subsidence districts: a map layer and a Lot Card row | Accepted (switch position: see 0085) |
+| [0085](0085-mine-subsidence-switch-in-the-filters-tab.md) | The mine subsidence switch moves into the Filters tab | Accepted (position part of 0084 superseded) |

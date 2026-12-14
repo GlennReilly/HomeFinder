@@ -25,6 +25,9 @@ object FilterIds {
     const val SUMMARY: String = "filter-summary"
     const val RESET: String = "filter-reset"
 
+    /** The element inside the Filters tab that holds the filters (and is redrawn on every load); the map layers group sits above it, outside it (ADR 0085). */
+    const val BODY: String = "filter-body"
+
     /** The PDF export (ADR 0080): its button, the line under it that says what it does or why it is off, and its progress line. */
     const val EXPORT: String = "filter-export"
     const val EXPORT_HINT: String = "filter-export-hint"
