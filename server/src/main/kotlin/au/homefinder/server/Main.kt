@@ -35,10 +35,11 @@ fun main() {
             val suburbs = dataSource?.let { PostgisSuburbDirectory(it) }
             val lotTiles = dataSource?.let { PostgisLotTiles(it) }
             val lots = dataSource?.let { PostgisLotDirectory(it) }
+            val mineSubsidenceTiles = dataSource?.let { PostgisMineSubsidenceTiles(it) }
             val search = dataSource?.let { PostgisSearchIndex(it) }
             val ratings = writable?.let { PostgisRatingStore(it) }
             val naplan = writable?.let { PostgisNaplanStore(it) }
-            embeddedServer(Netty, host = config.host, port = config.port) { module(config, tiles, suburbs, lotTiles, lots, search, ratings, naplan) }.start(wait = true)
+            embeddedServer(Netty, host = config.host, port = config.port) { module(config, tiles, suburbs, lotTiles, lots, search, ratings, naplan, mineSubsidenceTiles) }.start(wait = true)
         }
     }
 }

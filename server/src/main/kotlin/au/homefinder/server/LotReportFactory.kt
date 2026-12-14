@@ -5,6 +5,7 @@ import au.homefinder.shared.model.Confidence
 import au.homefinder.shared.model.DrainageHint
 import au.homefinder.shared.model.DrainageProximity
 import au.homefinder.shared.model.LotReport
+import au.homefinder.shared.model.MineSubsidenceStatus
 import au.homefinder.shared.model.NearbySchool
 import au.homefinder.shared.model.School
 import au.homefinder.shared.model.SchoolInfo
@@ -54,6 +55,12 @@ object LotReportFactory {
         "How far the lot's ground stands above the first stream its water reaches, from the 5 m LiDAR DEM; a stream is where at least 5 ha drain through one pixel. " +
             "An indication of where water runs, not a flood result: it ignores drains, culverts and levees, and the LiDAR surveys end in 2015. " +
             "Checked against the council's 10% annual-chance flood corridor in ELERMORE VALE only (ADR 0040): under 1 m touched it for 43% of lots, over 5 m for under 1%"
+    const val MINE_SUBSIDENCE_SOURCE: String =
+        "NSW Spatial Services, Mines Subsidence District (Creative Commons; State of New South Wales, Spatial Services, Department of Customer Service NSW)"
+    const val MINE_SUBSIDENCE_NOT_LOADED_NOTE: String = "Mine subsidence districts not loaded yet"
+    const val MINE_SUBSIDENCE_NOTE: String =
+        "Whether the lot touches a declared mine subsidence district. This is not a subsidence risk assessment, and not being in a district does not mean there is no " +
+            "mining under or near the lot. Building in a district needs approval from Subsidence Advisory NSW (ADR 0084)"
     /** More than this share of a suburb's lots under 1 m above drainage means the suburb is too flat for the hint (ADR 0054). */
     const val FLAT_SUBURB_SHARE_ABOVE: Double = 0.5
 
@@ -81,6 +88,7 @@ object LotReportFactory {
         drainage: LotDrainageData? = null,
         schools: LotSchoolData? = null,
         catchments: LotCatchmentData? = null,
+        mineSubsidence: LotMineSubsidenceData? = null,
     ): LotReport {
         val strata = isStrata(record.parcelKey)
         return LotReport(
@@ -106,7 +114,14 @@ object LotReportFactory {
             transport = unknown(TRANSPORT_SOURCE),
             elevationM = elevation(terrain),
             heightAboveDrainage = heightAboveDrainage(drainage),
+            mineSubsidence = mineSubsidenceStatus(mineSubsidence),
         )
+    }
+
+    /** High confidence in the lookup itself (a plain overlay of two boundaries); the note says what it does not tell you (ADR 0084). */
+    private fun mineSubsidenceStatus(data: LotMineSubsidenceData?): Attribute<MineSubsidenceStatus> {
+        if (data == null) return Attribute.unknown(MINE_SUBSIDENCE_SOURCE, note = MINE_SUBSIDENCE_NOT_LOADED_NOTE)
+        return Attribute(MineSubsidenceStatus(data.districts), Confidence.HIGH, MINE_SUBSIDENCE_SOURCE, data.loadedOn, MINE_SUBSIDENCE_NOTE)
     }
 
     /** Low confidence on purpose: it is a proxy checked in one suburb (ADR 0040), and never a flood result. */

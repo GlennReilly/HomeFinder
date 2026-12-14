@@ -45,6 +45,7 @@ fun Application.module(
     search: SearchIndex? = null,
     ratings: RatingStore? = null,
     naplan: NaplanStore? = null,
+    mineSubsidenceTiles: MineSubsidenceTileSource? = null,
     today: () -> kotlinx.datetime.LocalDate = ::currentDate,
 ) {
     install(ContentNegotiation) { json(ApiJson) }
@@ -54,6 +55,10 @@ fun Application.module(
         ),
         TileContract.LOTS_LAYER to TileLayer(
             TileContract.LOTS_MIN_ZOOM, TileContract.LOTS_MAX_ZOOM, lotTiles?.let { source -> { z, x, y -> source.tile(z, x, y) } },
+        ),
+        TileContract.MINE_SUBSIDENCE_LAYER to TileLayer(
+            TileContract.MINE_SUBSIDENCE_MIN_ZOOM, TileContract.MINE_SUBSIDENCE_MAX_ZOOM,
+            mineSubsidenceTiles?.let { source -> { z, x, y -> source.tile(z, x, y) } },
         ),
     )
     routing {

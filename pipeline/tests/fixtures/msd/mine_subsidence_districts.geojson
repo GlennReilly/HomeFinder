@@ -1,0 +1,5 @@
+{"type":"FeatureCollection","crs":{"type":"name","properties":{"name":"EPSG:7844"}},"features":[
+{"type":"Feature","properties":{"OBJECTID":1,"districtname":"Fixture North","msoid":101,"urbanity":"Urban","startdate":1417910400000,"enddate":32503680000000},"geometry":{"type":"MultiPolygon","coordinates":[[[[151.5,-33.0],[151.7,-33.0],[151.7,-32.8],[151.5,-32.8],[151.5,-33.0]]],[[[151.75,-33.0],[151.8,-33.0],[151.8,-32.95],[151.75,-32.95],[151.75,-33.0]]]]}},
+{"type":"Feature","properties":{"OBJECTID":2,"districtname":"Fixture South","msoid":102,"urbanity":null,"startdate":null,"enddate":32503680000000},"geometry":{"type":"Polygon","coordinates":[[[151.5,-33.2],[151.7,-33.2],[151.7,-33.05],[151.5,-33.05],[151.5,-33.2]]]}},
+{"type":"Feature","properties":{"OBJECTID":3,"districtname":"","msoid":103,"urbanity":"Rural"},"geometry":{"type":"Polygon","coordinates":[[[150.0,-30.0],[150.1,-30.0],[150.1,-29.9],[150.0,-29.9],[150.0,-30.0]]]}}
+]}

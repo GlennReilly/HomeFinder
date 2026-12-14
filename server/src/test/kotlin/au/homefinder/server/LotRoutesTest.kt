@@ -32,6 +32,7 @@ class LotRoutesTest {
         private val byId: Map<String, LotRecord> = emptyMap(),
         private val failure: Exception? = null,
         private val proximity: Map<String, LotProximity> = emptyMap(),
+        private val mineSubsidence: Map<String, LotMineSubsidenceData> = emptyMap(),
     ) : LotDirectory {
         val atCalls = mutableListOf<Pair<Double, Double>>()
         override suspend fun findAt(latitude: Double, longitude: Double): LotRecord? {
@@ -44,6 +45,12 @@ class LotRoutesTest {
             return byId[lotId]
         }
         override suspend fun proximity(lotId: String): LotProximity? = proximity[lotId]
+        override suspend fun mineSubsidence(lotId: String): LotMineSubsidenceData? = mineSubsidence[lotId]
+    }
+
+    private class FakeMineTiles(var bytes: ByteArray) : MineSubsidenceTileSource {
+        val requests = mutableListOf<Triple<Int, Int, Int>>()
+        override suspend fun tile(zoom: Int, x: Int, y: Int): ByteArray = bytes.also { requests += Triple(zoom, x, y) }
     }
 
     private class FakeLotTiles(var bytes: ByteArray) : LotTileSource {
@@ -51,8 +58,10 @@ class LotRoutesTest {
         override suspend fun tile(zoom: Int, x: Int, y: Int): ByteArray = bytes.also { requests += Triple(zoom, x, y) }
     }
 
-    private fun api(lots: LotDirectory? = null, tiles: LotTileSource? = null, block: suspend HttpClient.() -> Unit) = testApplication {
-        application { module(config, lots = lots, lotTiles = tiles) }
+    private fun api(
+        lots: LotDirectory? = null, tiles: LotTileSource? = null, mineTiles: MineSubsidenceTileSource? = null, block: suspend HttpClient.() -> Unit,
+    ) = testApplication {
+        application { module(config, lots = lots, lotTiles = tiles, mineSubsidenceTiles = mineTiles) }
         client.block()
     }
 
@@ -151,6 +160,50 @@ class LotRoutesTest {
         api(FakeLots(byId = mapOf("1001" to lot))) {
             val report = ApiJson.decodeFromString<LotReport>(get("${ApiContract.LOTS_PATH}/1001").bodyAsText())
             assertEquals(LotReportFactory.OSM_NOT_LOADED_NOTE, report.beach.note)
+        }
+    }
+
+    private val districtTile = "${TileContract.mineSubsidencePath()}/10/942/614.pbf"
+
+    @Test
+    fun `mine subsidence district tiles are served from zoom 5 to 14 and are empty outside`() = FakeMineTiles(tileBytes).let { fake ->
+        api(mineTiles = fake) {
+            val response = get(districtTile)
+            assertEquals(HttpStatusCode.OK, response.status)
+            assertEquals(TileContract.MIME_TYPE, response.headers[HttpHeaders.ContentType])
+            assertContentEquals(tileBytes, response.bodyAsBytes())
+            assertEquals(HttpStatusCode.OK, get("${TileContract.mineSubsidencePath()}/5/30/19.pbf").status)
+            assertEquals(HttpStatusCode.OK, get("${TileContract.mineSubsidencePath()}/14/15091/9815.pbf").status)
+            assertEquals(2 + 1, fake.requests.size)
+            assertEquals(HttpStatusCode.NoContent, get("${TileContract.mineSubsidencePath()}/4/15/9.pbf").status)
+            assertEquals(HttpStatusCode.NoContent, get("${TileContract.mineSubsidencePath()}/15/30182/19630.pbf").status)
+            assertEquals(3, fake.requests.size)
+        }
+        assertTrue(TileContract.mineSubsidencePath().endsWith("/mine-subsidence"))
+    }
+
+    @Test
+    fun `an empty district tile is no content, and district tiles need the key and a database`() {
+        api(mineTiles = FakeMineTiles(ByteArray(0))) { assertEquals(HttpStatusCode.NoContent, get(districtTile).status) }
+        api(mineTiles = FakeMineTiles(tileBytes)) {
+            assertEquals(HttpStatusCode.Unauthorized, get(districtTile, withKey = false).status)
+            assertEquals(HttpStatusCode.OK, get("$districtTile?key=$key", withKey = false).status)
+        }
+        api { assertEquals(HttpStatusCode.ServiceUnavailable, get(districtTile).status) }
+    }
+
+    @Test
+    fun `a lot report carries the mine subsidence districts the lot touches, or says none are loaded`() {
+        val data = LotMineSubsidenceData(listOf("Newcastle"), LocalDate(2026, 12, 14))
+        api(FakeLots(byId = mapOf("1001" to lot), mineSubsidence = mapOf("1001" to data))) {
+            val report = ApiJson.decodeFromString<LotReport>(get("${ApiContract.LOTS_PATH}/1001").bodyAsText())
+            assertEquals(listOf("Newcastle"), report.mineSubsidence.value?.districts)
+            assertEquals(LotReportFactory.MINE_SUBSIDENCE_SOURCE, report.mineSubsidence.source)
+        }
+        api(FakeLots(byId = mapOf("1001" to lot))) {
+            val report = ApiJson.decodeFromString<LotReport>(get("${ApiContract.LOTS_PATH}/1001").bodyAsText())
+            assertEquals(null, report.mineSubsidence.value)
+            assertEquals(LotReportFactory.MINE_SUBSIDENCE_NOT_LOADED_NOTE, report.mineSubsidence.note)
         }
     }
 }

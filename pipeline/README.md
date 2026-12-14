@@ -158,3 +158,15 @@ The Kotlin tool in the `census` module (`:census:catchments`) reads the primary 
 reprojects the shapes from GDA94 to GDA2020. The Lot Card then lists the zones a lot lies in (see [ADR 0056](../docs/adr/0056-school-catchments.md)). Data: NSW Department of Education on
 Data NSW, licence stated as Creative Commons Attribution 3.0 Australia (confirm on the page). The Department takes no responsibility if the zones are relied on, and living in a zone does not guarantee a place.
 
+## Mine subsidence districts
+
+```bash
+scripts/download-msd.sh [dir]   # NSW Spatial Services' "Mines Subsidence District" layer (30 districts, one GeoJSON query) into ../data/raw/msd; prints its layout (run it yourself)
+scripts/load-msd.sh [file]      # loads the districts into mine_subsidence_district (migration V28) and reports how many lots touch one (needs the lots for that count)
+tests/test_download_msd.sh      # download script against a local stand-in (no Docker)
+tests/test_msd.sh               # integration test on a tiny GeoJSON (needs Docker)
+```
+
+The Lot Card then says which declared district the lot touches (any overlap counts) or "Not in a declared district", and the map has a "Mine subsidence districts" checkbox,
+off by default (see [ADR 0084](../docs/adr/0084-mine-subsidence-districts.md)). It is not a subsidence risk assessment. Data: NSW Spatial Services, Creative Commons (version unconfirmed),
+(c) State of New South Wales (Spatial Services, a business unit of the Department of Customer Service NSW).

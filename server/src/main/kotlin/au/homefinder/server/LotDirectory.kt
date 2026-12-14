@@ -43,6 +43,9 @@ interface LotDirectory {
 
     /** The height above drainage of a lot, or null when the pipeline has not produced it (or the table is missing). */
     suspend fun drainage(lotId: String): LotDrainageData? = null
+
+    /** The declared mine subsidence districts a lot touches, or null when none have been loaded (or the table is missing). A lot in none gives an empty list. */
+    suspend fun mineSubsidence(lotId: String): LotMineSubsidenceData? = null
 }
 
 /** Reads the `lot`, `suburb`, `address_lot` and `address` tables loaded by the pipeline (ADR 0005). */
@@ -176,6 +179,29 @@ class PostgisLotDirectory(private val dataSource: DataSource) : LotDirectory {
         }
     }
 
+    override suspend fun mineSubsidence(lotId: String): LotMineSubsidenceData? = withContext(Dispatchers.IO) {
+        try {
+            dataSource.connection.use { connection ->
+                connection.prepareStatement(MINE_SUBSIDENCE_SQL).use { statement ->
+                    statement.setString(1, lotId)
+                    statement.executeQuery().use { rows ->
+                        val districts = ArrayList<String>()
+                        var loadedOn: LocalDate? = null
+                        while (rows.next()) {
+                            loadedOn = rows.getDate("loaded_on")?.toLocalDate()?.let { LocalDate(it.year, it.monthValue, it.dayOfMonth) }
+                            rows.getString("name")?.let { districts += it }
+                        }
+                        // No loaded_on means no district is loaded (or no such lot): the same as not loaded.
+                        loadedOn?.let { LotMineSubsidenceData(districts, it) }
+                    }
+                }
+            }
+        } catch (failure: SQLException) {
+            // Before the first load the table does not exist; that is "no data", not an outage.
+            if (failure.sqlState == UNDEFINED_TABLE) null else throw failure
+        }
+    }
+
     override suspend fun drainage(lotId: String): LotDrainageData? = withContext(Dispatchers.IO) {
         try {
             dataSource.connection.use { connection ->
@@ -297,6 +323,19 @@ class PostgisLotDirectory(private val dataSource: DataSource) : LotDirectory {
             LEFT JOIN school_catchment c ON ST_Covers(c.geom, ST_PointOnSurface(l.geom))
             LEFT JOIN school s ON s.school_code = c.school_code
             ORDER BY c.level, c.school_code
+        """.trimIndent()
+
+        /**
+         * One row per district the lot touches (any intersection counts, ADR 0084), with the load date; one row with NULL name when it touches none;
+         * no row when no district is loaded or the lot does not exist.
+         */
+        val MINE_SUBSIDENCE_SQL = """
+            SELECT g.loaded_on, d.name
+            FROM lot l
+            CROSS JOIN (SELECT max(loaded_on) AS loaded_on FROM mine_subsidence_district) g
+            LEFT JOIN mine_subsidence_district d ON ST_Intersects(d.geom, l.geom)
+            WHERE l.lot_id = ? AND g.loaded_on IS NOT NULL
+            ORDER BY d.name
         """.trimIndent()
 
         val NEAREST_SQL = "SELECT kind, rank, name, distance_m FROM lot_nearest WHERE lot_id = ? ORDER BY kind, rank"

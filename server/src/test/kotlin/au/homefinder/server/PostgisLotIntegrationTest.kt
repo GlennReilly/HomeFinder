@@ -255,6 +255,63 @@ class PostgisLotIntegrationTest {
     }
 
     @Test
+    fun `a lot touching a declared mine subsidence district is in it, any overlap counts, and no districts means nothing is loaded`() = withLots { directory, _ ->
+        execute("TRUNCATE mine_subsidence_district")
+        assertNull(directory.mineSubsidence("1001"), "nothing loaded yet")
+        // Lot 1001 spans 151.7500 to 151.7502. One district only overlaps its eastern edge, one covers lot 1003 entirely, one is far away.
+        execute(
+            "INSERT INTO mine_subsidence_district (name, geom) VALUES " +
+                "('Edge', ST_Multi(ST_MakeEnvelope(151.7501, -32.9205, 151.7504, -32.9198, 7844))), " +
+                "('Covers 1003', ST_Multi(ST_MakeEnvelope(151.7505, -32.9210, 151.7520, -32.9190, 7844))), " +
+                "('Far', ST_Multi(ST_MakeEnvelope(152.5, -33.5, 152.6, -33.4, 7844)))",
+        )
+        assertEquals(listOf("Edge"), assertNotNull(directory.mineSubsidence("1001")).districts, "an overlap of the edge counts")
+        assertEquals(listOf("Covers 1003"), assertNotNull(directory.mineSubsidence("1003")).districts)
+        assertEquals(listOf("Covers 1003", "Edge"), assertNotNull(directory.mineSubsidence("1004")).districts, "a lot touching two districts names both, in name order")
+        assertEquals(listOf("Edge"), assertNotNull(directory.mineSubsidence("1002")).districts, "a distant district is not touched")
+        assertNull(directory.mineSubsidence("no-such-lot"), "no such lot: nothing to say")
+        assertNull(directory.mineSubsidence("1001' OR '1'='1"))
+        execute("TRUNCATE mine_subsidence_district")
+    }
+
+    @Test
+    fun `a lot in no declared district reports an empty list once districts are loaded`() = withLots { directory, _ ->
+        execute("TRUNCATE mine_subsidence_district", "INSERT INTO mine_subsidence_district (name, geom) VALUES ('Far', ST_Multi(ST_MakeEnvelope(152.5, -33.5, 152.6, -33.4, 7844)))")
+        assertEquals(emptyList(), assertNotNull(directory.mineSubsidence("1001")).districts)
+        execute("TRUNCATE mine_subsidence_district")
+    }
+
+    @Test
+    fun `a database without the mine subsidence table has no districts rather than an error`() = withLots { directory, _ ->
+        execute("ALTER TABLE mine_subsidence_district RENAME TO mine_subsidence_district_hidden")
+        val dataSource = PostgisSuburbTiles.connect(DatabaseConfig(url, user, password))
+        try {
+            assertNull(directory.mineSubsidence("1001"))
+            assertEquals(0, runBlocking { PostgisMineSubsidenceTiles(dataSource).tile(TileContract.MINE_SUBSIDENCE_MIN_ZOOM, 0, 0) }.size)
+        } finally {
+            dataSource.close()
+            execute("ALTER TABLE mine_subsidence_district_hidden RENAME TO mine_subsidence_district")
+        }
+    }
+
+    @Test
+    fun `a mine subsidence tile holds the district polygons with their names and is empty elsewhere`() = withLots { _, _ ->
+        execute("TRUNCATE mine_subsidence_district", "INSERT INTO mine_subsidence_district (name, geom) VALUES ('Edge', ST_Multi(ST_MakeEnvelope(151.7, -32.95, 151.8, -32.9, 7844)))")
+        val dataSource = PostgisSuburbTiles.connect(DatabaseConfig(url, user, password))
+        try {
+            val tiles = PostgisMineSubsidenceTiles(dataSource)
+            val (x, y) = tileOf(151.75, -32.92, TileContract.MINE_SUBSIDENCE_MAX_ZOOM)
+            val tile = runBlocking { tiles.tile(TileContract.MINE_SUBSIDENCE_MAX_ZOOM, x, y) }
+            assertEquals(mapOf(TileContract.MINE_SUBSIDENCE_POLYGON_LAYER to 1), featureCounts(tile))
+            assertTrue(String(tile).contains("district_name") && String(tile).contains("Edge"))
+            assertEquals(0, runBlocking { tiles.tile(TileContract.MINE_SUBSIDENCE_MAX_ZOOM, 0, 0) }.size)
+        } finally {
+            dataSource.close()
+            execute("TRUNCATE mine_subsidence_district")
+        }
+    }
+
+    @Test
     fun `a database without the catchments table has no catchments rather than an error`() = withLots { directory, _ ->
         execute("ALTER TABLE school_catchment RENAME TO school_catchment_hidden")
         try {

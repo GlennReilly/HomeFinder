@@ -10,6 +10,7 @@ import au.homefinder.shared.model.GeoBounds
 import au.homefinder.shared.model.HomelyRating
 import au.homefinder.shared.model.LotRef
 import au.homefinder.shared.model.LotReport
+import au.homefinder.shared.model.MineSubsidenceStatus
 import au.homefinder.shared.model.NaplanEntry
 import au.homefinder.shared.model.NaplanScore
 import au.homefinder.shared.model.School
@@ -113,6 +114,7 @@ class FakeApp(private val webRoot: File) : AutoCloseable {
     ).copy(
         slope = Attribute(SlopeSummary(12.04, 21.3, SlopeClass.MODERATE), Confidence.MEDIUM, "Test DEM", LocalDate(2026, 10, 30)),
         elevationM = Attribute(35.04, Confidence.MEDIUM, "Test DEM", LocalDate(2026, 10, 30)),
+        mineSubsidence = Attribute(MineSubsidenceStatus(listOf("Newcastle")), Confidence.HIGH, "Test Spatial Services", LocalDate(2026, 12, 14), "Not a subsidence risk assessment"),
     )
 
     private fun search(query: String): SearchResponse {

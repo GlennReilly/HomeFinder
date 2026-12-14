@@ -65,6 +65,15 @@ data class DrainageHint(
     }
 }
 
+/**
+ * The declared mine subsidence districts a lot touches (ADR 0084). An empty list means the lot is in no declared district; it does not mean there is
+ * no mining under it, and a district is not an assessment of subsidence risk.
+ */
+@Serializable
+data class MineSubsidenceStatus(val districts: List<String>) {
+    val inDistrict: Boolean get() = districts.isNotEmpty()
+}
+
 @Serializable
 data class ComparableSale(
     val address: String,

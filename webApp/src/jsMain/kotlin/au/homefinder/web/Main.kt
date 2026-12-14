@@ -57,6 +57,8 @@ import au.homefinder.app.ui.RatingForm
 import au.homefinder.app.ui.NaplanIds
 import au.homefinder.app.ui.SearchIds
 import au.homefinder.app.ui.LayoutActions
+import au.homefinder.app.ui.MapLayerIds
+import au.homefinder.app.ui.mapLayerSwitches
 import au.homefinder.app.ui.lotCard
 import au.homefinder.app.ui.searchSuggestions
 import au.homefinder.app.ui.suburbCard
@@ -144,6 +146,7 @@ private fun start(apiKey: String) {
         window.setTimeout({ notice.hidden = true }, NOTICE_MILLIS)
     }
 
+    wireMapLayers(map)
     wireSearch(scope, SearchApi(config, http), viewModel, map, ::showNotice)
     val side = wireSidePanel()
     // The filter values also carry each suburb's NAPLAN average, so every load (and the reload after a NAPLAN save or clear) redraws the map's NAPLAN labels (ADR 0076).
@@ -299,6 +302,14 @@ private class SidePanel(private val narrow: Boolean) {
     fun cardClosed() = update(state.cardClosed(startFolded = narrow))
     fun setFirstTabLabel(text: String) { tabs.getValue(SideTab.SUBURB).textContent = text }
     fun setFiltersLabel(text: String) { tabs.getValue(SideTab.FILTERS).textContent = text }
+}
+
+/** The map layer switches (ADR 0084): drawn once into the page's container; ticking one shows its layer, unticking hides it. All start off. */
+private fun wireMapLayers(map: SuburbMap) {
+    element(MapLayerIds.CONTAINER).append { div { mapLayerSwitches() } }
+    (document.getElementById(MapLayerIds.MINE_SUBSIDENCE) as HTMLInputElement).onchange = { event ->
+        map.showMineSubsidence((event.target as HTMLInputElement).checked)
+    }
 }
 
 private const val NARROW_WINDOW_PX = 600
